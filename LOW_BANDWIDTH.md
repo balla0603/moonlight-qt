@@ -28,6 +28,8 @@ git clone --branch low-bandwidth-4k60 --recurse-submodules https://github.com/ba
 
 ## Windows x64 建置
 
+本分支的 [Windows 建置紀錄](https://github.com/balla0603/moonlight-qt/actions?query=branch%3Alow-bandwidth-4k60) 包含兩個獨立工作。Moonlight 使用觸發建置的提交與鎖定的 common-c 子模組，主機使用 [Sunshine e6f5138](https://github.com/balla0603/Sunshine/commit/e6f51381a075d4e4f601878b336abfd275f4e3ae)。每次執行只提供成功完成的可攜式 ZIP，沒有自動安裝或部署。工作流程產物保留 14 天，下載需登入 GitHub。Windows 測試檔未經程式碼簽章。
+
 使用新的遞迴 Git 工作目錄，置於不含空格的短路徑。先依上游要求備妥 MSVC、Windows SDK、Qt MSVC x64、Git 和 7-Zip。在已加入 Qt 的 PowerShell 中，於專案根目錄執行下列命令。
 
 ```powershell
