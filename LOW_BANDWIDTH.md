@@ -19,3 +19,21 @@ git clone --branch low-bandwidth-4k60 --recurse-submodules https://github.com/ba
 兩種模式都要求 HEVC SDR 4:2:0、立體聲和 4000 kbps 的協商值。此選項會記住，開啟期間優先於一般串流參數，包含命令列傳入的影像及音訊設定。關閉即可恢復。原版 Sunshine 可能忽略擴充協商，請查主機日誌是否出現 `Low-bandwidth profile`。
 
 5 Mbps 是含傳輸開銷的實驗目標。關鍵幀、糾錯、其他應用與網路隧道均可能造成超量。4K60 表示串流尺寸和要求的幀率，無法保證實際幀率、畫面細節或網路品質。使用 Windows 串流時，按 Ctrl+Alt+Shift+S 查看實際解碼及掉幀統計。
+
+## 遊戲延遲
+
+「降低遊戲顯示延遲」只在低流量遊戲模式生效，預設開啟。連線時暫停垂直同步與影格調步，可能發生撕裂。若在 60 Hz 螢幕上看見明顯撕裂，可取消勾選後重連。原本儲存的選項不變。這個開關只控制顯示端，主機排程另由 Sunshine 的 `low_latency_game` 控制。
+
+本版鎖定 [common-c 670f29a](https://github.com/balla0603/moonlight-common-c/commit/670f29a6f4413d11452c7fb9cd805d0db71c07ac)。連接 Sunshine 且使用遊戲模式時，若滑鼠移動後緊接點擊或鍵盤事件，省去該次最多 1 ms 的主動合併等待，保留事件順序。連續移動仍合併傳送。這項變更不會消除行動網路的往返延遲。
+
+## Windows x64 建置
+
+使用新的遞迴 Git 工作目錄，置於不含空格的短路徑。先依上游要求備妥 MSVC、Windows SDK、Qt MSVC x64、Git 和 7-Zip。在已加入 Qt 的 PowerShell 中，於專案根目錄執行下列命令。
+
+```powershell
+.\tools\low_bandwidth\build-moonlight-x64.ps1
+```
+
+腳本會執行上游相依套件安裝與打包流程，成功後列出可攜式 ZIP 的 SHA-256。建置相依版本可參考 [Windows x64 範例](tools/low_bandwidth/moonlight-windows-x64.yml)。完整編譯與實機結果應以各版 Release 或 CI 紀錄為準。
+
+測試時固定相同場景和畫面更新率，比較選項開關前後的網路延遲、解碼時間、渲染幀率及掉幀比例。要量操作到畫面變化的時間，可以高速攝影同時拍按鍵與螢幕，重複測量並比較中位數和第 95 百分位。不要把 RTT 或解碼時間單獨當作總延遲。

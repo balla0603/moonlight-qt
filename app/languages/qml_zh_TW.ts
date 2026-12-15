@@ -675,6 +675,14 @@
         <translation>低流量模式（實驗性）</translation>
     </message>
     <message>
+        <source>Reduce game display latency</source>
+        <translation>降低遊戲顯示延遲</translation>
+    </message>
+    <message>
+        <source>Disables V-Sync and frame pacing for this game profile. If you see tearing, uncheck this option and enable V-Sync below.</source>
+        <translation>遊戲模式會暫時關閉垂直同步與影格調步。若畫面撕裂，請取消勾選，並在下方開啟垂直同步。</translation>
+    </message>
+    <message>
         <source>Off</source>
         <translation>關閉</translation>
     </message>

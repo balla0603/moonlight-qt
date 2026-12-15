@@ -2242,7 +2242,9 @@ void Session::exec()
                 // forcefully disable V-sync to allow the stream to render faster
                 // than the display.
                 int displayHz = StreamUtils::getDisplayRefreshRate(m_Window);
-                bool enableVsync = m_Preferences->enableVsync;
+                // Keep the user's regular settings intact across game sessions.
+                // Frame pacing (including renderer-forced pacing) also requires V-Sync.
+                bool enableVsync = m_Preferences->enableVsync && !m_Profile.lowLatencyGame;
                 if (displayHz + 5 < m_StreamConfig.fps) {
                     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                                 "Disabling V-sync because refresh rate limit exceeded");

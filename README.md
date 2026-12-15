@@ -1,3 +1,5 @@
+**4K60 實驗分支** · [繁體中文設定、Windows 建置與量測說明](LOW_BANDWIDTH.md)
+
 # Moonlight PC
 
 [Moonlight PC](https://moonlight-stream.org) is an open source PC client for NVIDIA GameStream and [Sunshine](https://github.com/LizardByte/Sunshine).

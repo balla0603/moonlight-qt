@@ -12,6 +12,8 @@ Flickable {
     id: settingsPage
     objectName: qsTr("Settings")
     readonly property bool lowBandwidthActive: StreamingPreferences.lowBandwidthMode !== StreamingPreferences.LB_OFF
+    readonly property bool gameMode: StreamingPreferences.lowBandwidthMode === StreamingPreferences.LB_GAME
+    readonly property bool gameLowLatencyActive: gameMode && StreamingPreferences.lowLatencyGame
 
     signal languageChanged()
 
@@ -130,6 +132,23 @@ Flickable {
                     width: parent.width
                     visible: settingsPage.lowBandwidthActive
                     text: qsTr("3840 × 2160, 60 FPS, HEVC SDR 4:2:0, stereo. Requests 4 Mbps. Actual traffic may vary. Turn off to restore the settings shown below.")
+                    font.pointSize: 9
+                    wrapMode: Text.Wrap
+                }
+
+                CheckBox {
+                    visible: settingsPage.gameMode
+                    width: parent.width
+                    text: qsTr("Reduce game display latency")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.lowLatencyGame
+                    onToggled: StreamingPreferences.lowLatencyGame = checked
+                }
+
+                Label {
+                    width: parent.width
+                    visible: settingsPage.gameMode
+                    text: qsTr("Disables V-Sync and frame pacing for this game profile. If you see tearing, uncheck this option and enable V-Sync below.")
                     font.pointSize: 9
                     wrapMode: Text.Wrap
                 }
@@ -847,8 +866,9 @@ Flickable {
                         hoverEnabled: true
                         text: qsTr("V-Sync")
                         font.pointSize:  12
-                        checked: StreamingPreferences.enableVsync
-                        onCheckedChanged: {
+                        enabled: !settingsPage.gameLowLatencyActive
+                        checked: !settingsPage.gameLowLatencyActive && StreamingPreferences.enableVsync
+                        onToggled: {
                             StreamingPreferences.enableVsync = checked
                         }
 
@@ -863,9 +883,9 @@ Flickable {
                         hoverEnabled: true
                         text: qsTr("Frame pacing")
                         font.pointSize:  12
-                        enabled: StreamingPreferences.enableVsync
-                        checked: StreamingPreferences.enableVsync && StreamingPreferences.framePacing
-                        onCheckedChanged: {
+                        enabled: !settingsPage.gameLowLatencyActive && StreamingPreferences.enableVsync
+                        checked: !settingsPage.gameLowLatencyActive && StreamingPreferences.enableVsync && StreamingPreferences.framePacing
+                        onToggled: {
                             StreamingPreferences.framePacing = checked
                         }
                         ToolTip.delay: 1000

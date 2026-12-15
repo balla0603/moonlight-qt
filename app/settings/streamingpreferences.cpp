@@ -16,6 +16,7 @@
 #define SER_FPS "fps"
 #define SER_BITRATE "bitrate"
 #define SER_LOW_BANDWIDTH_MODE "lowbandwidthmode"
+#define SER_LOW_LATENCY_GAME "lowlatencygame"
 #define SER_UNLOCK_BITRATE "unlockbitrate"
 #define SER_AUTOADJUSTBITRATE "autoadjustbitrate"
 #define SER_FULLSCREEN "fullscreen"
@@ -108,9 +109,10 @@ StreamingPreferences::StreamProfile StreamingPreferences::streamProfile() const
     // Session-only overrides. Turning the profile off restores the normal
     // settings without copying values back into QSettings.
     if (lowBandwidthMode == LB_DESKTOP || lowBandwidthMode == LB_GAME) {
-        return {lowBandwidthMode, 3840, 2160, 60, 4000, AC_STEREO, VCC_FORCE_HEVC, false, false};
+        return {lowBandwidthMode, 3840, 2160, 60, 4000, AC_STEREO, VCC_FORCE_HEVC, false, false,
+                lowBandwidthMode == LB_GAME && lowLatencyGame};
     }
-    return {LB_OFF, width, height, fps, bitrateKbps, audioConfig, videoCodecConfig, enableHdr, enableYUV444};
+    return {LB_OFF, width, height, fps, bitrateKbps, audioConfig, videoCodecConfig, enableHdr, enableYUV444, false};
 }
 
 void StreamingPreferences::reload()
@@ -140,6 +142,7 @@ void StreamingPreferences::reload()
     bitrateKbps = settings.value(SER_BITRATE, getDefaultBitrate(width, height, fps, enableYUV444)).toInt();
     const int mode = settings.value(SER_LOW_BANDWIDTH_MODE, 0).toInt();
     lowBandwidthMode = (mode == LB_DESKTOP || mode == LB_GAME) ? static_cast<LowBandwidthMode>(mode) : LB_OFF;
+    lowLatencyGame = settings.value(SER_LOW_LATENCY_GAME, true).toBool();
     unlockBitrate = settings.value(SER_UNLOCK_BITRATE, false).toBool();
     autoAdjustBitrate = settings.value(SER_AUTOADJUSTBITRATE, true).toBool();
     enableVsync = settings.value(SER_VSYNC, true).toBool();
@@ -341,6 +344,7 @@ void StreamingPreferences::save()
     settings.setValue(SER_FPS, fps);
     settings.setValue(SER_BITRATE, bitrateKbps);
     settings.setValue(SER_LOW_BANDWIDTH_MODE, static_cast<int>(lowBandwidthMode));
+    settings.setValue(SER_LOW_LATENCY_GAME, lowLatencyGame);
     settings.setValue(SER_UNLOCK_BITRATE, unlockBitrate);
     settings.setValue(SER_AUTOADJUSTBITRATE, autoAdjustBitrate);
     settings.setValue(SER_VSYNC, enableVsync);

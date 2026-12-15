@@ -49,6 +49,7 @@ public:
         VideoCodecConfig videoCodecConfig;
         bool enableHdr;
         bool enableYUV444;
+        bool lowLatencyGame;
     };
 
     StreamProfile streamProfile() const;
@@ -141,6 +142,7 @@ public:
     Q_PROPERTY(int fps MEMBER fps NOTIFY displayModeChanged)
     Q_PROPERTY(int bitrateKbps MEMBER bitrateKbps NOTIFY bitrateChanged)
     Q_PROPERTY(LowBandwidthMode lowBandwidthMode MEMBER lowBandwidthMode NOTIFY lowBandwidthModeChanged)
+    Q_PROPERTY(bool lowLatencyGame MEMBER lowLatencyGame NOTIFY lowLatencyGameChanged)
     Q_PROPERTY(bool unlockBitrate MEMBER unlockBitrate NOTIFY unlockBitrateChanged)
     Q_PROPERTY(bool autoAdjustBitrate MEMBER autoAdjustBitrate NOTIFY autoAdjustBitrateChanged)
     Q_PROPERTY(bool enableVsync MEMBER enableVsync NOTIFY enableVsyncChanged)
@@ -184,6 +186,7 @@ public:
     int fps;
     int bitrateKbps;
     LowBandwidthMode lowBandwidthMode;
+    bool lowLatencyGame;
     bool unlockBitrate;
     bool autoAdjustBitrate;
     bool enableVsync;
@@ -224,6 +227,7 @@ signals:
     void displayModeChanged();
     void bitrateChanged();
     void lowBandwidthModeChanged();
+    void lowLatencyGameChanged();
     void unlockBitrateChanged();
     void autoAdjustBitrateChanged();
     void enableVsyncChanged();
