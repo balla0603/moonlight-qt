@@ -2,6 +2,8 @@
 
 ## 預覽版 3 · 自適應傳輸
 
+[下載預覽版 3 的 Sunshine 與 Moonlight（Windows x64）](https://github.com/balla0603/moonlight-qt/releases/tag/v0.3.0-4k60-preview)。兩端都更新後，依下方說明啟用。兩個 ZIP 均未簽章，SHA-256 請見發行頁。
+
 使用本版控制端與支援自適應傳輸的 [Sunshine 實驗分支](https://github.com/balla0603/Sunshine/blob/low-bandwidth-4k60/LOW_BANDWIDTH.md) 配對。在「基本設定」將「低流量模式（實驗性）」設為遊戲後重新連線。維持原生 3840 × 2160、60 FPS 請求與 HEVC 解碼，不增加 AI 重建負擔。
 
 控制端以既有連線 Ping 的四個位元組回報完整影格和異常狀況。雙端協商 `adaptiveFecV1` 成功時，主機會依健康時間選擇一般、平衡和省流量三段。出現修復、回報停滯、延遲增高或排隊後會回到原保護。舊版客戶端、舊版主機和桌面模式維持既有流程。

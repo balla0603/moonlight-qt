@@ -1,4 +1,4 @@
-**4K60 實驗分支** · [繁體中文設定、Windows 建置與量測說明](LOW_BANDWIDTH.md)
+**4K60 實驗分支** · [繁體中文設定、Windows 建置與量測說明](LOW_BANDWIDTH.md) · [下載 Windows x64 預覽版 3](https://github.com/balla0603/moonlight-qt/releases/tag/v0.3.0-4k60-preview)
 
 # Moonlight PC
 
