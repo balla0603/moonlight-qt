@@ -1,45 +1,130 @@
 ---
-name: Build
-permissions:
-  contents: read
-
+name: Build 4K60 preview for Windows x64
 on:
   push:
-  pull_request:
-    branches:
-      - master
-
+    branches: [low-bandwidth-4k60]
+permissions:
+  contents: read
 concurrency:
-  group: build-${{ github.ref }}
+  group: preview-windows-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  setup:
-    runs-on: ubuntu-latest
-    outputs:
-      ci_version: ${{ steps.set-ci-version.outputs.ci_version }}
+  moonlight:
+    if: github.repository == 'balla0603/moonlight-qt'
+    runs-on: windows-2025
+    timeout-minutes: 80
     steps:
-      - name: Set CI version
-        id: set-ci-version
-        shell: bash
+      - name: Check out the experimental branch and pinned common-c
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Fetch matching Windows dependencies
+        shell: pwsh
         run: |
-          CI_VERSION=`echo ${GITHUB_SHA} | cut -c1-6`
-          echo "ci_version=${CI_VERSION}" >> "${GITHUB_OUTPUT}"
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE) { throw 'Cannot read source revision' }
+          "REVISION=$revision" >> $env:GITHUB_ENV
+          git submodule status moonlight-common-c/moonlight-common-c
+          if ($LASTEXITCODE) { throw 'Cannot read common-c revision' }
+          .\setup-deps.ps1
+      - name: Install Qt MSVC x64
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
+        with:
+          version: '6.12.1'
+          arch: win64_msvc2022_64
+          cache: false
+          set-env: false
+          add-tools-to-path: false
+          tools: tools_qtcreator_gui
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+      - name: Build portable ZIP
+        shell: cmd
+        env:
+          QT_BIN: ${{ runner.workspace }}\Qt\6.12.1\msvc2022_64\bin
+        run: |
+          set "PATH=%QT_BIN%;%PATH%"
+          where qmake.exe || exit /b 1
+          where 7z.exe || exit /b 1
+          call scripts\build-arch.bat release x64
+          if errorlevel 1 exit /b 1
+          if not exist build\deploy-x64-release\Moonlight.exe exit /b 1
+      - name: Store portable ZIP
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Moonlight-x64-${{ env.REVISION }}
+          path: build/installer-x64-release/MoonlightPortable-x64-*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
 
-  build-appimage:
-    needs: setup
-    uses: ./.github/workflows/build-appimage.yml
-    with:
-      ci_version: ${{ needs.setup.outputs.ci_version }}
-
-  build-steamlink:
-    needs: setup
-    uses: ./.github/workflows/build-steamlink.yml
-    with:
-      ci_version: ${{ needs.setup.outputs.ci_version }}
-
-  build-windows-macos:
-    needs: setup
-    uses: ./.github/workflows/build-win-mac.yml
-    with:
-      ci_version: ${{ needs.setup.outputs.ci_version }}
+  sunshine:
+    if: github.repository == 'balla0603/moonlight-qt'
+    runs-on: windows-2022
+    timeout-minutes: 100
+    steps:
+      - name: Check out the experimental branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: balla0603/Sunshine
+          ref: e6f51381a075d4e4f601878b336abfd275f4e3ae
+          submodules: recursive
+          persist-credentials: false
+      - name: Install Windows toolchain
+        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-cppwinrt
+            mingw-w64-ucrt-x86_64-curl-winssl
+            mingw-w64-ucrt-x86_64-miniupnpc
+            mingw-w64-ucrt-x86_64-nlohmann-json
+            mingw-w64-ucrt-x86_64-onevpl
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-opus
+            mingw-w64-ucrt-x86_64-qt6-static
+            mingw-w64-ucrt-x86_64-MinHook
+            mingw-w64-ucrt-x86_64-nsis
+      - name: Install native Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: lts/*
+          package-manager-cache: false
+      - name: Record source revision and Node.js location
+        shell: pwsh
+        run: |
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE) { throw 'Cannot read source revision' }
+          "REVISION=$revision" >> $env:GITHUB_ENV
+          "NODEJS_PATH=$(Split-Path -Parent (Get-Command node.exe).Source)" >> $env:GITHUB_ENV
+      - name: Test bandwidth controller and build portable ZIP
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$(cygpath -u "$NODEJS_PATH")"
+          node --version
+          npm --version
+          g++ -std=c++20 -O2 tools/low_bandwidth/controller_test.cpp -o controller-test.exe
+          ./controller-test.exe
+          g++ -std=c++20 -O2 tools/low_bandwidth/roi_test.cpp -o roi-test.exe
+          ./roi-test.exe
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_DOCS=OFF -DBUILD_TESTS=OFF -DSUNSHINE_ASSETS_DIR=assets
+          cmake --build build --parallel 2
+          (cd build && cpack -G ZIP)
+          test -s build/cpack_artifacts/Sunshine.zip
+      - name: Store portable ZIP
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Sunshine-x64-${{ env.REVISION }}
+          path: build/cpack_artifacts/Sunshine.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
