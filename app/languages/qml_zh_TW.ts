@@ -463,6 +463,10 @@
 <context>
     <name>Session</name>
     <message>
+        <source>Low bandwidth mode requires a Sunshine host with HEVC encoding. Turn it off in Basic Settings to use your normal settings.</source>
+        <translation>低流量模式需要支援 HEVC 編碼的 Sunshine 主機。請在基本設定中關閉低流量模式，以使用原本的設定。</translation>
+    </message>
+    <message>
         <location filename="../streaming/session.cpp" line="104"/>
         <source>No video received from host.</source>
         <translation>沒有接收到來自主機的視訊。</translation>
@@ -666,6 +670,26 @@
 </context>
 <context>
     <name>SettingsView</name>
+    <message>
+        <source>Low bandwidth mode (experimental)</source>
+        <translation>低流量模式（實驗性）</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <translation>桌面</translation>
+    </message>
+    <message>
+        <source>Game</source>
+        <translation>遊戲</translation>
+    </message>
+    <message>
+        <source>3840 × 2160, 60 FPS, HEVC SDR 4:2:0, stereo. Requests 4 Mbps. Actual traffic may vary. Turn off to restore the settings shown below.</source>
+        <translation>3840 × 2160、60 FPS、HEVC SDR 4:2:0、立體聲。要求 4 Mbps，實際流量會浮動。關閉後會恢復下方顯示的原有設定。</translation>
+    </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="13"/>
         <source>Settings</source>

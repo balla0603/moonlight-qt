@@ -11,6 +11,7 @@ import SystemProperties 1.0
 Flickable {
     id: settingsPage
     objectName: qsTr("Settings")
+    readonly property bool lowBandwidthActive: StreamingPreferences.lowBandwidthMode !== StreamingPreferences.LB_OFF
 
     signal languageChanged()
 
@@ -76,7 +77,7 @@ Flickable {
 
         // Highlight the first item if a gamepad is connected
         if (SdlGamepadKeyNavigation.getConnectedGamepads() > 0) {
-            resolutionComboBox.forceActiveFocus(Qt.TabFocus)
+            lowBandwidthComboBox.forceActiveFocus(Qt.TabFocus)
         }
     }
 
@@ -112,6 +113,29 @@ Flickable {
 
                 Label {
                     width: parent.width
+                    text: qsTr("Low bandwidth mode (experimental)")
+                    font.pointSize: 12
+                    wrapMode: Text.Wrap
+                }
+
+                AutoResizingComboBox {
+                    id: lowBandwidthComboBox
+                    model: [qsTr("Off"), qsTr("Desktop"), qsTr("Game")]
+                    currentIndex: StreamingPreferences.lowBandwidthMode
+                    Component.onCompleted: recalculateWidth()
+                    onActivated: StreamingPreferences.lowBandwidthMode = currentIndex
+                }
+
+                Label {
+                    width: parent.width
+                    visible: settingsPage.lowBandwidthActive
+                    text: qsTr("3840 × 2160, 60 FPS, HEVC SDR 4:2:0, stereo. Requests 4 Mbps. Actual traffic may vary. Turn off to restore the settings shown below.")
+                    font.pointSize: 9
+                    wrapMode: Text.Wrap
+                }
+
+                Label {
+                    width: parent.width
                     id: resFPStitle
                     text: qsTr("Resolution and FPS")
                     font.pointSize: 12
@@ -129,6 +153,7 @@ Flickable {
                 Row {
                     spacing: 5
                     width: parent.width
+                    enabled: !settingsPage.lowBandwidthActive
 
                     AutoResizingComboBox {
                         property int lastIndexValue
@@ -685,6 +710,7 @@ Flickable {
                 Row {
                     width: parent.width
                     spacing: 5
+                    enabled: !settingsPage.lowBandwidthActive
 
                     Slider {
                         id: slider
@@ -855,8 +881,8 @@ Flickable {
                     text: qsTr("Enable HDR")
                     font.pointSize: 12
 
-                    enabled: SystemProperties.supportsHdr
-                    checked: enabled && StreamingPreferences.enableHdr
+                    enabled: SystemProperties.supportsHdr && !settingsPage.lowBandwidthActive
+                    checked: SystemProperties.supportsHdr && StreamingPreferences.enableHdr
                     onCheckedChanged: {
                         StreamingPreferences.enableHdr = checked
                     }
@@ -910,6 +936,7 @@ Flickable {
                     }
 
                     id: audioComboBox
+                    enabled: !settingsPage.lowBandwidthActive
                     textRole: "text"
                     model: ListModel {
                         id: audioListModel
@@ -1628,6 +1655,7 @@ Flickable {
                     }
 
                     id: codecComboBox
+                    enabled: !settingsPage.lowBandwidthActive
                     textRole: "text"
                     model: ListModel {
                         id: codecListModel
@@ -1714,6 +1742,7 @@ Flickable {
 
                 CheckBox {
                     id: enableYUV444
+                    enabled: !settingsPage.lowBandwidthActive
                     width: parent.width
                     text: qsTr("Enable YUV 4:4:4")
                     font.pointSize: 12

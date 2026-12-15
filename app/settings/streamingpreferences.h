@@ -35,6 +35,24 @@ public:
     };
     Q_ENUM(VideoCodecConfig)
 
+    // Wire values for LiSetLowBandwidthMode() and indices in SettingsView.
+    enum LowBandwidthMode { LB_OFF = 0, LB_DESKTOP = 1, LB_GAME = 2 };
+    Q_ENUM(LowBandwidthMode)
+
+    struct StreamProfile {
+        LowBandwidthMode mode;
+        int width;
+        int height;
+        int fps;
+        int bitrateKbps;
+        AudioConfig audioConfig;
+        VideoCodecConfig videoCodecConfig;
+        bool enableHdr;
+        bool enableYUV444;
+    };
+
+    StreamProfile streamProfile() const;
+
     enum VideoDecoderSelection
     {
         VDS_AUTO,
@@ -122,6 +140,7 @@ public:
     Q_PROPERTY(int height MEMBER height NOTIFY displayModeChanged)
     Q_PROPERTY(int fps MEMBER fps NOTIFY displayModeChanged)
     Q_PROPERTY(int bitrateKbps MEMBER bitrateKbps NOTIFY bitrateChanged)
+    Q_PROPERTY(LowBandwidthMode lowBandwidthMode MEMBER lowBandwidthMode NOTIFY lowBandwidthModeChanged)
     Q_PROPERTY(bool unlockBitrate MEMBER unlockBitrate NOTIFY unlockBitrateChanged)
     Q_PROPERTY(bool autoAdjustBitrate MEMBER autoAdjustBitrate NOTIFY autoAdjustBitrateChanged)
     Q_PROPERTY(bool enableVsync MEMBER enableVsync NOTIFY enableVsyncChanged)
@@ -164,6 +183,7 @@ public:
     int height;
     int fps;
     int bitrateKbps;
+    LowBandwidthMode lowBandwidthMode;
     bool unlockBitrate;
     bool autoAdjustBitrate;
     bool enableVsync;
@@ -203,6 +223,7 @@ public:
 signals:
     void displayModeChanged();
     void bitrateChanged();
+    void lowBandwidthModeChanged();
     void unlockBitrateChanged();
     void autoAdjustBitrateChanged();
     void enableVsyncChanged();
