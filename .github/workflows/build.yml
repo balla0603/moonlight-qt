@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   moonlight:
-    if: github.repository == 'balla0603/moonlight-qt'
+    if: github.repository == 'balla0603/moonlight-qt' && github.event.head_commit.message != 'Publish verified adaptive transport preview 3'
     runs-on: windows-2025
     timeout-minutes: 80
     steps:
@@ -68,7 +68,7 @@ jobs:
           retention-days: 14
 
   sunshine:
-    if: github.repository == 'balla0603/moonlight-qt'
+    if: github.repository == 'balla0603/moonlight-qt' && github.event.head_commit.message != 'Publish verified adaptive transport preview 3'
     runs-on: windows-2022
     timeout-minutes: 100
     steps:
@@ -136,3 +136,65 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  publish-preview:
+    if: github.repository == 'balla0603/moonlight-qt' && github.event.head_commit.message == 'Publish verified adaptive transport preview 3'
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify both archived builds and publish the paired prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: balla0603/moonlight-qt
+          TAG: v0.3.0-4k60-preview
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/artifacts/16872773110/zip" > artifact.zip
+          echo 'c8b0e2ce36700182bf54d0f20f37d29a3b5ba43730b53463722c71a0ae80bcf2  artifact.zip' | sha256sum -c -
+          test "$(unzip -Z1 artifact.zip | wc -l)" -eq 1
+          unzip -p artifact.zip '*.zip' > Sunshine-4K60-Preview3-Windows-x64.zip
+          echo '07881ceb45a947fc955b5fea53b6f8f96ca8184830039947c685aea3c28527d6  Sunshine-4K60-Preview3-Windows-x64.zip' | sha256sum -c -
+          gh api "repos/$GH_REPO/actions/artifacts/16871727708/zip" > artifact.zip
+          echo 'c1e755cdad74e4ed3f3a39cd17ffddc083bb8fb55a19b77593d7bf842f8afb74  artifact.zip' | sha256sum -c -
+          test "$(unzip -Z1 artifact.zip | wc -l)" -eq 1
+          unzip -p artifact.zip '*.zip' > Moonlight-4K60-Preview3-Windows-x64.zip
+          echo '9d15803c6cddfea9420dc419ea56763dacccecdeef180cd1127fc4bc1fe2e066  Moonlight-4K60-Preview3-Windows-x64.zip' | sha256sum -c -
+          cat > notes.md <<'PREVIEW_NOTES'
+          ## Windows x64 可攜版
+
+          請下載 **Sunshine** 和 **Moonlight** 兩個 ZIP。這是實驗分支的未簽章預覽版，兩端都要更新才會啟用自適應傳輸。Moonlight 已包含對應的 common-c。
+
+          1. 主機先關閉先前的 Sunshine，將新版解壓縮到新的可寫入資料夾。執行 `Sunshine/sunshine.exe`，預設在同一台主機開啟 `https://localhost:47990` 進行設定。這個版本沒有系統匣圖示。請保留程式執行，將擷取螢幕和遊戲設為 3840 × 2160、60 Hz 以上。
+          2. 筆電解壓縮後執行 `Moonlight.exe`，配對主機，在「基本設定」將「低流量模式（實驗性）」設為「遊戲」後重新連線。保留主機預設 20% FEC。串流使用 4K60、HEVC SDR 4:2:0 和立體聲，無需客戶端 AI 重建。
+          3. 在主機日誌找 `adaptive FEC v1 1` 確認協商成功。開啟 debug 可檢查 `adaptive level` 及 `Low-bandwidth NVENC target`。控制端按 Ctrl+Alt+Shift+S 查看實際幀率、網路掉幀與解碼時間。
+
+          ## 自適應傳輸
+
+          - 沿用每 100 毫秒的連線 Ping，回報收到的完整影格與異常計數，不多送回報封包。
+          - 約 3 秒穩定後調整一般幀的分片，保留兩個修復包。約 8 秒穩定後，符合條件的小型一般幀可以改用一個修復包。關鍵幀、大幀和參考幀失效後的修復幀維持原保護。收到異常回報、回報停滯或偵測到延遲和排隊時會恢復保護。
+          - 省流量時，同一區塊若連掉兩包可能無法復原。行動熱點頻繁丟包時，可能長時間維持原保護。桌面模式與未協商成功的連線沿用原策略。
+          - 在預設設定下，穩定時 NVENC 影像目標可從 2708 逐步升至最高 3100 kbps，將部分節省的傳輸量用於畫質。偏好省流量可在主機 `sunshine.conf` 設 `adaptive_game_boost = disabled`。若希望恢復上一版的封包策略，設 `adaptive_game_fec = disabled`。修改後重啟主機程式並重新連線。
+
+          ## 驗證與限制
+
+          同一段 120 幀合成動態 HEVC 資料，分別固定在三個傳輸階段，估算平均影音流量為 4.408、4.320、3.920 Mbps。第一段與第三段相差約 11.1%。估算含 IPv4、加密視訊與音訊，未計入自動升碼率、階段切換、控制流量、重傳或 VPN。無法保證遊戲全程清晰、每秒均低於 5 Mbps 或降低特定毫秒數的延遲。
+
+          另一組 10 分鐘模擬僅在起始時加入關鍵幀，固定編碼資料與 RTT 30 ms，關閉自動升碼率。相對固定保護，每 30 秒回報一次修復時省 8.74%，每 5 秒一次時省 0.82%，每 3 秒一次時沒有節省。這幾個情境只改變修復頻率，未使用真實熱點。
+
+          Windows x64 建置、控制器與回報測試、ZIP 完整性、相依檔檢查及命令列啟動測試通過。尚未用實體顯示卡與手機熱點做端到端串流驗證。Sunshine 版本字串為 `0.0.0-cf7c040-dirty`。建置時 Git 標記了 512 個檔案。清單與可能轉換換行符號的檔案完全相符，未逐檔確認差異內容。請以本頁 SHA-256 核對發行檔。
+
+          [設定與原理](https://github.com/balla0603/Sunshine/blob/low-bandwidth-4k60/LOW_BANDWIDTH.md) · [熱點流量量測](https://github.com/balla0603/Sunshine/blob/low-bandwidth-4k60/tools/low_bandwidth/Measure.md) · [Windows 建置](https://github.com/balla0603/moonlight-qt/actions/runs/49527678883)
+
+          原始碼 [Sunshine](https://github.com/balla0603/Sunshine/commit/cf7c040b22e3c3c9382102ac31f6bb2946239791) · [Moonlight Qt](https://github.com/balla0603/moonlight-qt/commit/7c8f234a6591524c68e4f5b26fccd0cef7b08863) · [common-c](https://github.com/balla0603/moonlight-common-c/commit/9facd00dc7f13cd4a45eb346e065df0c471680c7)
+
+          ### SHA-256
+
+          - `Sunshine-4K60-Preview3-Windows-x64.zip` — `07881ceb45a947fc955b5fea53b6f8f96ca8184830039947c685aea3c28527d6`
+          - `Moonlight-4K60-Preview3-Windows-x64.zip` — `9d15803c6cddfea9420dc419ea56763dacccecdeef180cd1127fc4bc1fe2e066`
+          PREVIEW_NOTES
+          gh release create "$TAG" Sunshine-4K60-Preview3-Windows-x64.zip Moonlight-4K60-Preview3-Windows-x64.zip --target "7c8f234a6591524c68e4f5b26fccd0cef7b08863" --prerelease --latest=false --title "低流量 4K60 預覽版 3 · 自適應傳輸" --notes-file notes.md
+          gh release view "$TAG" --json url,isPrerelease,assets --jq '{url,isPrerelease,assets: [.assets[] | {name,size,state,digest}]}'
