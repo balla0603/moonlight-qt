@@ -21,6 +21,13 @@ jobs:
           ref: ${{ github.sha }}
           submodules: recursive
           persist-credentials: false
+      - name: Validate adaptive client feedback and legacy compatibility
+        shell: pwsh
+        run: |
+          clang -std=c11 -O2 moonlight-common-c/moonlight-common-c/tests/adaptive_fec.c -o adaptive-test.exe
+          if ($LASTEXITCODE) { throw 'Client feedback test did not compile' }
+          .\adaptive-test.exe
+          if ($LASTEXITCODE) { throw 'Client feedback test failed' }
       - name: Fetch matching Windows dependencies
         shell: pwsh
         run: |
@@ -69,7 +76,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: balla0603/Sunshine
-          ref: e6f51381a075d4e4f601878b336abfd275f4e3ae
+          ref: cf7c040b22e3c3c9382102ac31f6bb2946239791
           submodules: recursive
           persist-credentials: false
       - name: Install Windows toolchain
@@ -80,6 +87,7 @@ jobs:
           install: >-
             git
             mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-zlib
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-boost
@@ -90,9 +98,6 @@ jobs:
             mingw-w64-ucrt-x86_64-onevpl
             mingw-w64-ucrt-x86_64-openssl
             mingw-w64-ucrt-x86_64-opus
-            mingw-w64-ucrt-x86_64-harfbuzz
-            mingw-w64-ucrt-x86_64-libtiff
-            mingw-w64-ucrt-x86_64-qt6-static
             mingw-w64-ucrt-x86_64-MinHook
             mingw-w64-ucrt-x86_64-nsis
       - name: Install native Node.js
@@ -115,23 +120,19 @@ jobs:
           git status --short --ignore-submodules=none
           node --version
           npm --version
-          g++ -std=c++20 -O2 tools/low_bandwidth/controller_test.cpp -o controller-test.exe
-          ./controller-test.exe
-          g++ -std=c++20 -O2 tools/low_bandwidth/roi_test.cpp -o roi-test.exe
-          ./roi-test.exe
-          config=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_DOCS=OFF -DBUILD_TESTS=OFF -DSUNSHINE_ASSETS_DIR=assets)
-          if ! cmake "${config[@]}"; then
-            echo "::warning::Trying Sunshine without its optional system tray icon"
-            cmake --fresh "${config[@]}" -DSUNSHINE_ENABLE_TRAY=OFF
-          fi
-          cmake --build build --parallel 4
-          (cd build && cpack -G ZIP)
-          test -s build/cpack_artifacts/Sunshine.zip
+          for test in controller roi shards adaptive_link; do
+            g++ -std=c++20 -O2 "tools/low_bandwidth/${test}_test.cpp" -o "${test}-test.exe"
+            "./${test}-test.exe"
+          done
+          cmake -S . -B cmake-build-4k60 -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_DOCS=OFF -DBUILD_TESTS=OFF -DSUNSHINE_ASSETS_DIR=assets -DSUNSHINE_ENABLE_TRAY=OFF
+          cmake --build cmake-build-4k60 --parallel 4
+          (cd cmake-build-4k60 && cpack -G ZIP)
+          test -s cmake-build-4k60/cpack_artifacts/Sunshine.zip
       - name: Store portable ZIP
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: Sunshine-x64-${{ env.REVISION }}
-          path: build/cpack_artifacts/Sunshine.zip
+          path: cmake-build-4k60/cpack_artifacts/Sunshine.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

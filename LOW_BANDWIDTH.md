@@ -1,5 +1,15 @@
 # 低流量 4K60 實驗版
 
+## 預覽版 3 · 自適應傳輸
+
+使用本版控制端與支援自適應傳輸的 [Sunshine 實驗分支](https://github.com/balla0603/Sunshine/blob/low-bandwidth-4k60/LOW_BANDWIDTH.md) 配對。在「基本設定」將「低流量模式（實驗性）」設為遊戲後重新連線。維持原生 3840 × 2160、60 FPS 請求與 HEVC 解碼，不增加 AI 重建負擔。
+
+控制端以既有連線 Ping 的四個位元組回報完整影格和異常狀況。雙端協商 `adaptiveFecV1` 成功時，主機會依健康時間選擇一般、平衡和省流量三段。出現修復、回報停滯、延遲增高或排隊後會回到原保護。舊版客戶端、舊版主機和桌面模式維持既有流程。
+
+- 在主機日誌找 `adaptive FEC v1 1`。開啟 debug 後，觀察 `adaptive level` 和 `Low-bandwidth NVENC target`。
+- 觀看實際流量節省時，在主機設定 `adaptive_game_boost = disabled`，固定相同編碼上限再比較。預設可把部分餘量分配給畫質，從 2708 逐步提高至最多 3100 kbps，故實際流量不一定下降。
+- 建議測試靜止、快速旋轉、網路惡化和恢復四段。按 Ctrl+Alt+Shift+S 核對幀率、網路掉幀和解碼時間。5 Mbps 是目標，無法保證每個時間窗都在上限內。
+
 ## 預覽版 2 下載與啟動
 
 [兩端 Windows x64 可攜版與 SHA-256](https://github.com/balla0603/moonlight-qt/releases/tag/v0.2.0-4k60-preview) 放在同一個 GitHub Release。請下載以 `Sunshine-` 及 `Moonlight-` 開頭的兩個 ZIP。兩個程式都未簽章。控制端已包含指定的 common-c，不需另裝。
