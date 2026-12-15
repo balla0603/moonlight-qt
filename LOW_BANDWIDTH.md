@@ -1,5 +1,15 @@
 # 低流量 4K60 實驗版
 
+## 預覽版 2 下載與啟動
+
+[兩端 Windows x64 可攜版與 SHA-256](https://github.com/balla0603/moonlight-qt/releases/tag/v0.2.0-4k60-preview) 放在同一個 GitHub Release。請下載以 `Sunshine-` 及 `Moonlight-` 開頭的兩個 ZIP。兩個程式都未簽章。控制端已包含指定的 common-c，不需另裝。
+
+1. 主機先結束原本執行中的 Sunshine，避免連接埠衝突。將主機 ZIP 解壓縮到新的可寫入目錄，執行 `Sunshine/sunshine.exe`，使用預設連接埠時在同一台電腦開啟 `https://localhost:47990`。此包沒有系統匣圖示，請保留主機程式運行。
+2. 筆電解壓縮 Moonlight ZIP，啟動 `Moonlight.exe`，與主機配對。選「基本設定」的「低流量模式（實驗性）」，切換桌面或遊戲後重新連線。兩種模式都要求原生 4K 擷取。
+3. 此版使用 [Sunshine e6f5138](https://github.com/balla0603/Sunshine/commit/e6f51381a075d4e4f601878b336abfd275f4e3ae) 及 [Moonlight f6f2e7b](https://github.com/balla0603/moonlight-qt/commit/f6f2e7bd1b183e84da4ecaf64d9c099cba70e803)。Windows x64 已完成編譯、ZIP 校驗、相依檔檢查及命令列啟動測試。主機版本字串為 `0.0.0-e6f5138-dirty`，建置器偵測到工作樹差異，發布檔以 SHA-256 核對。尚未驗證實機配對、持續 60 FPS、5 Mbps 峰值或按鍵到畫面的延遲。
+
+## 從原始碼開始
+
 搭配 [Sunshine 的同名分支](https://github.com/balla0603/Sunshine/tree/low-bandwidth-4k60) 使用。請用 Git 取得本分支及指定版本的子模組，GitHub 的原始碼 ZIP 不包含子模組內容。
 
 ```powershell

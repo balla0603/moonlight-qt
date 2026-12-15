@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   moonlight:
-    if: github.repository == 'balla0603/moonlight-qt' && !startsWith(github.event.head_commit.message, 'Publish verified') && !startsWith(github.event.head_commit.message, 'Build host')
+    if: github.repository == 'balla0603/moonlight-qt'
     runs-on: windows-2025
     timeout-minutes: 80
     steps:
@@ -61,7 +61,7 @@ jobs:
           retention-days: 14
 
   sunshine:
-    if: github.repository == 'balla0603/moonlight-qt' && !startsWith(github.event.head_commit.message, 'Publish verified Sunshine')
+    if: github.repository == 'balla0603/moonlight-qt'
     runs-on: windows-2022
     timeout-minutes: 100
     steps:
@@ -112,6 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$PATH:$(cygpath -u "$NODEJS_PATH")"
+          git status --short --ignore-submodules=none
           node --version
           npm --version
           g++ -std=c++20 -O2 tools/low_bandwidth/controller_test.cpp -o controller-test.exe
@@ -134,28 +135,3 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
-
-  attach-sunshine:
-    if: github.repository == 'balla0603/moonlight-qt' && github.event.head_commit.message == 'Publish verified Sunshine x64 archive for preview 2'
-    permissions:
-      actions: read
-      contents: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - name: Check both hashes and attach only the pinned, pre-built ZIP
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: balla0603/moonlight-qt
-          TAG: v0.2.0-4k60-preview
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')" = 'f6f2e7bd1b183e84da4ecaf64d9c099cba70e803'
-          test "$(gh release view "$TAG" --json isPrerelease --jq '.isPrerelease')" = true
-          gh api "repos/$GH_REPO/actions/artifacts/16867881875/zip" > artifact.zip
-          echo '2fefcc01dbc9299692202671b14c07887e42be8e93488f9b40808affb0a59539  artifact.zip' | sha256sum -c -
-          test "$(unzip -Z1 artifact.zip | wc -l)" -eq 1
-          unzip -p artifact.zip '*.zip' > Sunshine-4K60-Preview2-Windows-x64.zip
-          echo '2dd84f3e80c748d8612bbbe49e23a886f7020c576060af8357898be45008f2e0  Sunshine-4K60-Preview2-Windows-x64.zip' | sha256sum -c -
-          gh release upload "$TAG" Sunshine-4K60-Preview2-Windows-x64.zip
